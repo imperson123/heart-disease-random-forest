@@ -1,0 +1,280 @@
+\documentclass[aspectratio=169,12pt]{ctexbeamer}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\graphicspath{{figures/}}
+
+\title{基于随机森林的心脏病风险预测}
+\subtitle{机器学习课程设计答辩}
+\author{姓名 \quad 学号}
+\institute{学院 \quad 专业}
+\date{\today}
+
+\begin{document}
+
+% ===== 封面 =====
+\begin{frame}
+    \titlepage
+\end{frame}
+
+% ===== 目录 =====
+\begin{frame}{目录}
+    \tableofcontents
+\end{frame}
+
+% ===== 1 绪论 =====
+\section{绪论}
+
+\begin{frame}{研究背景}
+    \begin{itemize}
+        \item 机器学习是智慧医疗的重要支撑，分类任务广泛应用于疾病诊断与风险预警
+        \item 心脏病是全球主要死因之一，早期识别高风险人群具有重要临床价值
+        \item 传统诊断依赖经验与单一指标，难以充分利用多维结构化数据
+        \item 机器学习方法可从多特征中挖掘规律，为辅助决策提供量化依据
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{研究目的与主要工作}
+    \textbf{研究目的：}
+    \begin{itemize}
+        \item 基于 UCI 心脏病数据集，构建随机森林二分类模型
+        \item 完成数据预处理、模型训练、评估与超参数调优全流程
+    \end{itemize}
+    \vspace{0.5em}
+    \textbf{主要工作：}
+    \begin{enumerate}
+        \item 数据集：303 样本、13 特征、二分类任务
+        \item 预处理：缺失值填充、Z-Score 标准化、8:2 划分
+        \item 建模：Random Forest + GridSearchCV 调参
+        \item 评估：Accuracy / F1 / 混淆矩阵 / ROC，对比逻辑回归
+    \end{enumerate}
+\end{frame}
+
+% ===== 2 算法原理 =====
+\section{算法原理}
+
+\begin{frame}{分类任务与评价指标}
+    \begin{columns}[T]
+        \column{0.52\textwidth}
+        二分类：$y \in \{0,1\}$（0=无风险，1=有风险）
+        \vspace{0.4em}
+        \begin{align*}
+            \text{Accuracy} &= \frac{TP+TN}{TP+TN+FP+FN} \\
+            \text{Precision} &= \frac{TP}{TP+FP} \\
+            \text{Recall} &= \frac{TP}{TP+FN} \\
+            F1 &= \frac{2PR}{P+R}
+        \end{align*}
+        \column{0.46\textwidth}
+        \begin{itemize}
+            \item \textbf{混淆矩阵}：展示预测与真实标签对应关系
+            \item \textbf{ROC 曲线}：FPR vs TPR
+            \item \textbf{AUC}：越接近 1，分类能力越强
+        \end{itemize}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{决策树与随机森林}
+    \begin{columns}[T]
+        \column{0.48\textwidth}
+        \textbf{决策树}
+        \begin{itemize}
+            \item 信息熵：$H(D)=-\sum p_k\log_2 p_k$
+            \item 基尼系数：$\text{Gini}=1-\sum p_k^2$
+            \item 递归选择最优特征分裂
+        \end{itemize}
+        \vspace{0.5em}
+        \textbf{随机森林}
+        \begin{itemize}
+            \item Bootstrap 采样 + 多棵决策树
+            \item 节点分裂时随机选特征
+            \item 多数投票：$\hat{y}=\text{mode}\{h_1,\ldots,h_T\}$
+        \end{itemize}
+        \column{0.50\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{rf_algorithm_flow.png}
+    \end{columns}
+\end{frame}
+
+% ===== 3 数据 =====
+\section{数据集与预处理}
+
+\begin{frame}{数据集介绍}
+    \begin{columns}[T]
+        \column{0.45\textwidth}
+        \textbf{Heart Disease (Cleveland)}
+        \begin{itemize}
+            \item 来源：UCI Machine Learning Repository
+            \item 样本数：303
+            \item 特征数：13
+            \item 标签：二分类
+        \end{itemize}
+        \vspace{0.4em}
+        \small
+        主要特征：age, sex, cp, trestbps, chol, thalach, exang, oldpeak, ca, thal 等
+        \column{0.53\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{data_overview.png}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{数据预处理流程}
+    \begin{enumerate}
+        \item \textbf{数据探索}：查看维度、缺失值、异常值
+        \item \textbf{缺失值处理}：\texttt{ca} 缺 4 条、\texttt{thal} 缺 2 条 $\rightarrow$ 均值填充
+        \item \textbf{特征标准化}：Z-Score $x'=(x-\mu)/\sigma$
+        \item \textbf{数据集划分}：训练集 242 / 测试集 61（8:2，分层抽样）
+    \end{enumerate}
+    \vspace{0.3em}
+    \begin{columns}[T]
+        \column{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.32\textheight,keepaspectratio]{feature_distribution.png}
+        \column{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.32\textheight,keepaspectratio]{correlation_heatmap.png}
+    \end{columns}
+\end{frame}
+
+% ===== 4 实验 =====
+\section{模型与实验}
+
+\begin{frame}{开发环境与实验步骤}
+    \textbf{开发环境：} Windows 10，Python 3.x，numpy / pandas / matplotlib / seaborn / scikit-learn
+    \vspace{0.5em}
+
+    \textbf{实验步骤：}
+    \begin{enumerate}
+        \item 构建 \texttt{RandomForestClassifier}
+        \item \texttt{model.fit(X\_train, y\_train)}
+        \item \texttt{y\_pred = model.predict(X\_test)}
+        \item 计算 Accuracy、Precision、Recall、F1
+        \item GridSearchCV 超参数调优（5 折交叉验证）
+    \end{enumerate}
+\end{frame}
+
+\begin{frame}[fragile]{核心代码（节选）}
+    \small
+    \begin{verbatim}
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import GridSearchCV, train_test_split
+from sklearn.preprocessing import StandardScaler
+
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+X_train, X_test, y_train, y_test = train_test_split(
+    X_scaled, y, test_size=0.2, random_state=42, stratify=y)
+
+model = RandomForestClassifier(n_estimators=100, random_state=42)
+model.fit(X_train, y_train)
+y_pred = model.predict(X_test)
+    \end{verbatim}
+\end{frame}
+
+\begin{frame}{超参数调优}
+    \textbf{搜索空间：}
+    \begin{itemize}
+        \item \texttt{n\_estimators}: [50, 100, 150]
+        \item \texttt{max\_depth}: [3, 5, 7, None]
+        \item \texttt{min\_samples\_split}: [2, 5, 10]
+    \end{itemize}
+    \vspace{0.4em}
+    \textbf{最优参数：}
+    \texttt{n\_estimators=150}, \texttt{max\_depth=3}, \texttt{min\_samples\_split=5}
+    \vspace{0.6em}
+
+    \begin{table}
+        \centering
+        \small
+        \begin{tabular}{lcccc}
+            \toprule
+            模型 & Accuracy & Precision & Recall & F1 \\
+            \midrule
+            随机森林（调参前） & 0.8525 & 0.7879 & 0.9286 & 0.8525 \\
+            \textbf{随机森林（调参后）} & \textbf{0.8852} & \textbf{0.8387} & 0.9286 & \textbf{0.8814} \\
+            逻辑回归（对比） & 0.8525 & 0.7879 & 0.9286 & 0.8525 \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+    \centering AUC = \textbf{0.9383}
+\end{frame}
+
+\begin{frame}{实验结果：混淆矩阵与 ROC}
+    \begin{columns}[T]
+        \column{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{confusion_matrix.png}
+        \column{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{roc_curve.png}
+    \end{columns}
+    \vspace{0.3em}
+    \begin{itemize}
+        \item 调参后准确率 0.8852，召回率 0.9286
+        \item AUC 0.9383，模型区分能力较好
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{特征重要性与模型对比}
+    \begin{columns}[T]
+        \column{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.55\textheight,keepaspectratio]{feature_importance.png}
+        \column{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.55\textheight,keepaspectratio]{metrics_comparison.png}
+        \vspace{0.2em}
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{algorithm_comparison.png}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{结果分析}
+    \begin{block}{模型效果}
+        调参后 Accuracy=0.8852，F1=0.8814，AUC=0.9383，分类效果较好
+    \end{block}
+    \begin{block}{算法适用性}
+        多特征、可能存在非线性关系；随机森林集成多棵树，降低过拟合
+    \end{block}
+    \begin{block}{不足与改进}
+        \begin{itemize}
+            \item 样本量有限（303 条），需更大数据集验证
+            \item 可引入特征工程、XGBoost/LightGBM、SHAP 可解释性分析
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+% ===== 5 总结 =====
+\section{总结与展望}
+
+\begin{frame}{总结与展望}
+    \textbf{总结}
+    \begin{itemize}
+        \item 完成基于随机森林的心脏病风险预测完整流程
+        \item 调参后准确率 0.8852，AUC 0.9383
+        \item 掌握数据预处理、建模、评估与调参方法
+    \end{itemize}
+    \vspace{0.5em}
+    \textbf{展望}
+    \begin{enumerate}
+        \item 特征工程与更多临床特征
+        \item 尝试 XGBoost / LightGBM
+        \item 处理类别不平衡，优化召回率
+        \item SHAP 等方法提升可解释性
+    \end{enumerate}
+\end{frame}
+
+\begin{frame}
+    \centering
+    \Huge 谢谢！\\
+    \vspace{1em}
+    \Large Q \& A
+\end{frame}
+
+\end{document}

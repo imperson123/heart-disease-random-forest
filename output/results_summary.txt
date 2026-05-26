@@ -1,0 +1,7 @@
+样本数: 303
+特征数: 13
+调参前 Accuracy: 0.8525
+调参后 Accuracy: 0.8852
+最优参数: {'max_depth': 3, 'min_samples_split': 5, 'n_estimators': 150}
+AUC: 0.9383
+逻辑回归 Accuracy: 0.8525
